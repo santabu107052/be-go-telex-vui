@@ -1,0 +1,21 @@
+{
+  "name": "Bé Gõ Telex Vui",
+  "short_name": "Telex Vui",
+  "description": "Ứng dụng dạy bé 6 tuổi gõ bàn phím tiếng Việt theo chuẩn Telex",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFF9F0",
+  "theme_color": "#FFF9F0",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
