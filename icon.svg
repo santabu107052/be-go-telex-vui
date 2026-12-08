@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE8B6"/>
+      <stop offset="55%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="capGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F87171"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#92400E" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded App Icon Background -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="248" r="196" fill="#FFF9F0" opacity="0.42"/>
+
+  <!-- Cute Bear (Gấu Mật) -->
+  <g filter="url(#shadow)">
+    <!-- Ears -->
+    <circle cx="150" cy="170" r="46" fill="#D98A4E"/>
+    <circle cx="150" cy="170" r="24" fill="#FDE68A"/>
+    <circle cx="362" cy="170" r="46" fill="#D98A4E"/>
+    <circle cx="362" cy="170" r="24" fill="#FDE68A"/>
+
+    <!-- Head -->
+    <ellipse cx="256" cy="272" rx="134" ry="122" fill="#D98A4E"/>
+
+    <!-- Cute Red Cap -->
+    <path d="M126 226 C140 120, 372 120, 386 226 Z" fill="url(#capGrad)"/>
+    <rect x="196" y="196" width="194" height="28" rx="14" fill="#DC2626"/>
+    <circle cx="256" cy="166" r="30" fill="#FFFFFF"/>
+    <path d="M256 144 L262 158 L277 160 L266 170 L269 185 L256 177 L243 185 L246 170 L235 160 L250 158 Z" fill="#F59E0B"/>
+
+    <!-- Eyes (sparkling) -->
+    <circle cx="204" cy="264" r="19" fill="#1E1B4B"/>
+    <circle cx="198" cy="257" r="6.5" fill="#FFFFFF"/>
+    <circle cx="210" cy="270" r="3" fill="#FFFFFF"/>
+
+    <circle cx="308" cy="264" r="19" fill="#1E1B4B"/>
+    <circle cx="302" cy="257" r="6.5" fill="#FFFFFF"/>
+    <circle cx="314" cy="270" r="3" fill="#FFFFFF"/>
+
+    <!-- Rosy Cheeks -->
+    <ellipse cx="164" cy="296" rx="22" ry="13" fill="#FDA4AF" opacity="0.85"/>
+    <ellipse cx="348" cy="296" rx="22" ry="13" fill="#FDA4AF" opacity="0.85"/>
+
+    <!-- Muzzle & Smile -->
+    <ellipse cx="256" cy="306" rx="54" ry="42" fill="#FEF3C7"/>
+    <ellipse cx="256" cy="290" rx="17" ry="12" fill="#2D2640"/>
+    <path d="M236 318 Q256 336 276 318" stroke="#2D2640" stroke-width="7" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Keycap Badge at Bottom-Right -->
+  <g transform="translate(324, 336)">
+    <rect x="0" y="6" width="128" height="120" rx="28" fill="#0B7A69"/>
+    <rect x="0" y="0" width="128" height="114" rx="28" fill="#FFFFFF" stroke="#0B7A69" stroke-width="6"/>
+    <text x="64" y="76" text-anchor="middle" font-family="Nunito, Arial, sans-serif" font-size="68" font-weight="900" fill="#0B7A69">Â</text>
+  </g>
+</svg>
