@@ -400,7 +400,7 @@ export function rebuildPreviews(steps) {
     } else {
       charStates[step.charIndex] = {
         baseChar: step.baseChar,
-        modifierKey: null,
+        modifierKey: step.autoModifierKey || null,
         toneKey: null,
         isUpper: Boolean(step.isUpper),
       };
@@ -489,6 +489,16 @@ function mergeUoWSteps(steps, completedStepIndex) {
   return steps;
 }
 
+function matchesStepCode(step, candidateCode) {
+  if (!step || !candidateCode) return false;
+  if (step.code === candidateCode) return true;
+  // Cho phép 'uu' -> 'ư' (phím U thứ 2 đóng vai trò phím W cho chữ u)
+  if (candidateCode === 'KeyU' && step.isModifier && step.modifierKey === 'w' && step.baseChar === 'u') {
+    return true;
+  }
+  return false;
+}
+
 function findFlexibleMatchIndex(steps, currentStepIndex, physicalCode) {
   const currentStep = steps[currentStepIndex];
   if (!currentStep || currentStep.code === 'Space') return -1;
@@ -500,7 +510,7 @@ function findFlexibleMatchIndex(steps, currentStepIndex, physicalCode) {
     if (candidate.code === 'Space' || candidate.syllableIndex !== currentSyllable) {
       break;
     }
-    if (candidate.code !== physicalCode) continue;
+    if (!matchesStepCode(candidate, physicalCode)) continue;
 
     if (candidate.isTone || candidate.isModifier) {
       const baseTyped = steps
@@ -528,7 +538,7 @@ function tryMatchCode(steps, currentStepIndex, candidateCode) {
   const currentStep = steps[currentStepIndex];
   if (!currentStep || !candidateCode) return null;
 
-  if (candidateCode === currentStep.code) {
+  if (matchesStepCode(currentStep, candidateCode)) {
     const updatedSteps = mergeUoWSteps(steps, currentStepIndex);
     const nextStepIndex = currentStepIndex + 1;
     return {
@@ -538,6 +548,38 @@ function tryMatchCode(steps, currentStepIndex, candidateCode) {
       completedStep: updatedSteps[currentStepIndex],
       updatedSteps,
     };
+  }
+
+  // Cho phép bấm thẳng 1 phím 'w' -> 'ư' khi bước hiện tại là chữ 'u' có dấu móc 'w'
+  if (
+    candidateCode === 'KeyW' &&
+    !currentStep.isModifier &&
+    !currentStep.isTone &&
+    currentStep.baseChar === 'u'
+  ) {
+    const modIdx = steps.findIndex(
+      (s, idx) =>
+        idx > currentStepIndex &&
+        s.syllableIndex === currentStep.syllableIndex &&
+        s.isModifier &&
+        s.modifierKey === 'w' &&
+        s.charIndex === currentStep.charIndex
+    );
+    if (modIdx !== -1) {
+      const merged = steps.map((s, idx) =>
+        idx === currentStepIndex ? { ...s, code: 'KeyW', keyLabel: 'W', autoModifierKey: 'w' } : s
+      );
+      merged.splice(modIdx, 1);
+      const updatedSteps = rebuildPreviews(merged);
+      const nextStepIndex = currentStepIndex + 1;
+      return {
+        nextStepIndex,
+        isWordComplete: nextStepIndex >= updatedSteps.length,
+        preview: updatedSteps[currentStepIndex].preview,
+        completedStep: updatedSteps[currentStepIndex],
+        updatedSteps,
+      };
+    }
   }
 
   const flexIndex = findFlexibleMatchIndex(steps, currentStepIndex, candidateCode);

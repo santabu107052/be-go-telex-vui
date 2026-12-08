@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { Volume2, VolumeX, BookOpen, Star, Home, Keyboard } from 'lucide-react';
+import { Volume2, VolumeX, Music, BookOpen, Star, Home, Keyboard } from 'lucide-react';
 import {
   CURRICULUM_LEVELS,
   pickSessionItems,
@@ -46,6 +46,7 @@ export default function App() {
 
   // Tiện ích Top Bar & Modal
   const [isMuted, setIsMuted] = useState(() => soundManager.isMuted());
+  const [isMusicOn, setIsMusicOn] = useState(() => soundManager.isMusicEnabled());
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [imeDetected, setImeDetected] = useState(false);
   const [victoryInfo, setVictoryInfo] = useState(null);
@@ -219,6 +220,11 @@ export default function App() {
     if (!nextMuted) {
       soundManager.playKeypress();
     }
+  };
+
+  const handleToggleMusic = () => {
+    const nextMusic = soundManager.toggleMusic();
+    setIsMusicOn(nextMusic);
   };
 
   const processInputEvent = useCallback((eventLike) => {
@@ -466,6 +472,20 @@ export default function App() {
           >
             <BookOpen className="h-4 w-4 text-[#0B7A69]" strokeWidth={2.5} />
             <span>Telex</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleToggleMusic}
+            aria-label={isMusicOn ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+            title={isMusicOn ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+            className={`flex h-10 w-10 items-center justify-center rounded-2xl border-2 transition ${
+              isMusicOn && !isMuted
+                ? 'border-[#F59E0B]/50 bg-[#FEF3C7] text-[#92400E] hover:brightness-95'
+                : 'border-[#EFE3D0] bg-white text-[#5C5470] hover:bg-[#FEF3C7]'
+            }`}
+          >
+            <Music className="h-5 w-5" strokeWidth={2.5} />
           </button>
 
           <button

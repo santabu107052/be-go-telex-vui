@@ -321,4 +321,39 @@ test('Cấp 1, 2 & 3 luôn cân bằng đúng 2 từ mỗi dấu thanh (s, f, r,
   }
 });
 
+// 11. Kiểm tra uu, w và uw đều ra chữ ư
+test('Hỗ trợ cả 3 cách gõ uu, w và uw đều ra chữ ư', () => {
+  const cases = [
+    { word: 'chữ', codes: ['KeyC', 'KeyH', 'KeyU', 'KeyW', 'KeyX'], previews: ['c', 'ch', 'chu', 'chư', 'chữ'] },
+    { word: 'chữ', codes: ['KeyC', 'KeyH', 'KeyU', 'KeyU', 'KeyX'], previews: ['c', 'ch', 'chu', 'chư', 'chữ'] },
+    { word: 'chữ', codes: ['KeyC', 'KeyH', 'KeyW', 'KeyX'], previews: ['c', 'ch', 'chư', 'chữ'] },
+    { word: 'sữa', codes: ['KeyS', 'KeyW', 'KeyA', 'KeyX'], previews: ['s', 'sư', 'sưa', 'sữa'] },
+    { word: 'sữa', codes: ['KeyS', 'KeyU', 'KeyU', 'KeyA', 'KeyX'], previews: ['s', 'su', 'sư', 'sưa', 'sữa'] },
+    { word: 'bướm', codes: ['KeyB', 'KeyW', 'KeyO', 'KeyW', 'KeyM', 'KeyS'], previews: ['b', 'bư', 'bưo', 'bươ', 'bươm', 'bướm'] },
+    { word: 'cửa', codes: ['KeyC', 'KeyW', 'KeyA', 'KeyR'], previews: ['c', 'cư', 'cưa', 'cửa'] },
+  ];
+
+  for (const tc of cases) {
+    let { steps } = decomposeVietnameseWord(tc.word);
+    let stepIdx = 0;
+    const previews = [];
+    for (let i = 0; i < tc.codes.length; i += 1) {
+      const evalRes = evaluateKeypress({ code: tc.codes[i], key: '' }, steps, stepIdx);
+      assert.equal(evalRes.isCorrect, true, `Từ "${tc.word}" gõ ${tc.codes.join('-')} bị sai ở bước ${i}`);
+      steps = evalRes.updatedSteps;
+      stepIdx = evalRes.nextStepIndex;
+      previews.push(evalRes.preview);
+      if (i === tc.codes.length - 1) {
+        assert.equal(evalRes.isWordComplete, true);
+      }
+    }
+    assert.deepEqual(previews, tc.previews);
+  }
+
+  // Đảm bảo từ có chữ u thường (không có móc ư, như 'cún') KHÔNG nhận 'w' thành 'ư'
+  const cunSteps = decomposeVietnameseWord('cún').steps;
+  const wrongW = evaluateKeypress({ code: 'KeyW', key: 'w' }, cunSteps, 1);
+  assert.equal(wrongW.isCorrect, false);
+});
+
 console.log(`\n✅ TẤT CẢ ${passed}/${passed} TEST SUITE ĐỀU PASS 100%!`);

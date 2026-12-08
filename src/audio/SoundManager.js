@@ -4,14 +4,46 @@
  */
 
 const STORAGE_MUTE_KEY = 'telex_kids_muted_v1';
+const STORAGE_BGM_KEY = 'telex_kids_bgm_v1';
 
 // Thang âm ngũ cung vui tươi (C5, D5, E5, G5, A5, C6, D6, E6)
 const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+
+// Giai điệu nhạc nền marimba dịu nhẹ cho bé (C major pentatonic, 0 = nghỉ)
+const BGM_MELODY = [
+  523.25, 659.25, 783.99, 659.25,
+  880.0, 783.99, 659.25, 587.33,
+  523.25, 587.33, 659.25, 783.99,
+  659.25, 587.33, 523.25, 0,
+];
 
 class SoundManager {
   constructor() {
     this.ctx = null;
     this.muted = this._loadMutedState();
+    this.musicEnabled = this._loadBgmState();
+    this.bgmTimer = null;
+    this.bgmStep = 0;
+  }
+
+  _loadBgmState() {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return true;
+      const val = window.localStorage.getItem(STORAGE_BGM_KEY);
+      return val === null ? true : val === 'true';
+    } catch {
+      return true;
+    }
+  }
+
+  _saveBgmState(val) {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(STORAGE_BGM_KEY, String(Boolean(val)));
+      }
+    } catch {
+      // Bỏ qua
+    }
   }
 
   _loadMutedState() {
@@ -40,6 +72,11 @@ class SoundManager {
   setMuted(value) {
     this.muted = Boolean(value);
     this._saveMutedState(this.muted);
+    if (this.muted) {
+      this.stopBgMusic();
+    } else if (this.musicEnabled) {
+      this.startBgMusic();
+    }
     return this.muted;
   }
 
@@ -47,7 +84,70 @@ class SoundManager {
     return this.setMuted(!this.muted);
   }
 
-  _getContext() {
+  isMusicEnabled() {
+    return this.musicEnabled;
+  }
+
+  setMusicEnabled(value) {
+    this.musicEnabled = Boolean(value);
+    this._saveBgmState(this.musicEnabled);
+    if (this.musicEnabled && !this.muted) {
+      this.startBgMusic();
+    } else {
+      this.stopBgMusic();
+    }
+    return this.musicEnabled;
+  }
+
+  toggleMusic() {
+    return this.setMusicEnabled(!this.musicEnabled);
+  }
+
+  _playBgmNote(freq) {
+    if (!freq || this.muted || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.032, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.38);
+    } catch {
+      // Safe fallback
+    }
+  }
+
+  startBgMusic() {
+    if (this.muted || !this.musicEnabled || typeof window === 'undefined') return;
+    if (this.bgmTimer) return;
+    const ctx = this._getContext(false);
+    if (!ctx) return;
+
+    this.bgmTimer = setInterval(() => {
+      if (this.muted || !this.musicEnabled) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const freq = BGM_MELODY[this.bgmStep % BGM_MELODY.length];
+      this._playBgmNote(freq);
+      this.bgmStep = (this.bgmStep + 1) % BGM_MELODY.length;
+    }, 440);
+  }
+
+  stopBgMusic() {
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  _getContext(autoStartBgm = true) {
     if (this.muted || typeof window === 'undefined') return null;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -57,6 +157,9 @@ class SoundManager {
       }
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
+      }
+      if (autoStartBgm && this.musicEnabled && !this.bgmTimer) {
+        this.startBgMusic();
       }
       return this.ctx;
     } catch {
