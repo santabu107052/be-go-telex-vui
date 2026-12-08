@@ -42,6 +42,7 @@ const RUNNERS = [
 ];
 
 const DIFFICULTY_MODES = [
+  { id: 'unlimited', label: 'Tự do', emoji: '♾️', secPerKey: null, desc: 'Không giới hạn' },
   { id: 'easy', label: 'Dễ', emoji: '🐢', secPerKey: 4.0, desc: 'Thoải mái (4s/phím)' },
   { id: 'medium', label: 'Vừa', emoji: '🐇', secPerKey: 2.4, desc: 'Cân bằng (2.4s/phím)' },
   { id: 'hard', label: 'Khó', emoji: '⚡', secPerKey: 1.2, desc: 'Nhanh (1.2s/phím)' },
@@ -744,12 +745,15 @@ export default function MarioTypingGame({
   const [hurtFlash, setHurtFlash] = useState(false);
 
   const isLastWord = itemIndex >= totalItems - 1;
+  const isUnlimited = difficultyMode.secPerKey === null;
   const lastWordFactor = difficultyMode.id === 'easy' ? 0.8 : 0.7;
   const minWordSec = difficultyMode.id === 'turbo' ? 1.8 : 3;
-  const wordDuration = Math.max(
-    minWordSec,
-    Math.round(Math.max(1, stepsCount) * difficultyMode.secPerKey * (isLastWord ? lastWordFactor : 1) * 10) / 10
-  );
+  const wordDuration = isUnlimited
+    ? 999
+    : Math.max(
+        minWordSec,
+        Math.round(Math.max(1, stepsCount) * difficultyMode.secPerKey * (isLastWord ? lastWordFactor : 1) * 10) / 10
+      );
   const [timeLeft, setTimeLeft] = useState(wordDuration);
 
   const runnerCfg = RUNNERS[runnerIdx];
@@ -781,13 +785,17 @@ export default function MarioTypingGame({
     setPowerState('small');
     setHearts(3);
     setStatusNotice(null);
-    const nextFactor = mode.id === 'easy' ? 0.8 : 0.7;
-    const nextMin = mode.id === 'turbo' ? 1.8 : 3;
-    const nextDur = Math.max(
-      nextMin,
-      Math.round(Math.max(1, stepsCount) * mode.secPerKey * (isLastWord ? nextFactor : 1) * 10) / 10
-    );
-    setTimeLeft(nextDur);
+    if (mode.secPerKey === null) {
+      setTimeLeft(999);
+    } else {
+      const nextFactor = mode.id === 'easy' ? 0.8 : 0.7;
+      const nextMin = mode.id === 'turbo' ? 1.8 : 3;
+      const nextDur = Math.max(
+        nextMin,
+        Math.round(Math.max(1, stepsCount) * mode.secPerKey * (isLastWord ? nextFactor : 1) * 10) / 10
+      );
+      setTimeLeft(nextDur);
+    }
     onStartPlaying?.();
   };
 
@@ -805,15 +813,15 @@ export default function MarioTypingGame({
   }, [itemIndex, wordDuration]);
 
   useEffect(() => {
-    if (phase !== 'playing' || justLaunched) return undefined;
+    if (phase !== 'playing' || justLaunched || isUnlimited) return undefined;
     const interval = setInterval(() => {
       setTimeLeft((prev) => Math.max(0, Math.round((prev - 0.1) * 10) / 10));
     }, 100);
     return () => clearInterval(interval);
-  }, [phase, justLaunched, itemIndex]);
+  }, [phase, justLaunched, isUnlimited, itemIndex]);
 
   useEffect(() => {
-    if (phase !== 'playing' || justLaunched || timeLeft > 0) return;
+    if (phase !== 'playing' || justLaunched || isUnlimited || timeLeft > 0) return;
 
     const sim = simRef.current;
     setHurtFlash(true);
@@ -1375,15 +1383,17 @@ export default function MarioTypingGame({
   const actionHint =
     obsType === 'block'
       ? powerState === 'small'
-        ? 'Gõ nhanh đập gạch ăn Nấm lớn!'
-        : 'Gõ nhanh đập gạch lấy Súng lửa!'
+        ? 'Gõ đập gạch ăn Nấm lớn!'
+        : 'Gõ đập gạch lấy Súng lửa!'
       : obsType === 'pipe'
-        ? 'Gõ nhanh nhảy qua Ống cống!'
+        ? 'Gõ nhảy qua Ống cống!'
         : obsType === 'koopa'
           ? powerState === 'fire'
-            ? 'Gõ nhanh bắn hạ Rùa!'
-            : 'Gõ nhanh nhảy đạp Rùa!'
-          : '🏁 Nhanh hơn tí nữa để nhảy lên Cột Cờ!';
+            ? 'Gõ bắn hạ Rùa!'
+            : 'Gõ nhảy đạp Rùa!'
+          : isUnlimited
+            ? '🏁 Gõ xong từ cuối để nhảy lên Cột Cờ!'
+            : '🏁 Nhanh hơn tí nữa để nhảy lên Cột Cờ!';
 
   return (
     <motion.div
@@ -1517,7 +1527,7 @@ export default function MarioTypingGame({
                   ))}
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
                   {DIFFICULTY_MODES.map((mode) => (
                     <button
                       key={mode.id}
@@ -1605,19 +1615,25 @@ export default function MarioTypingGame({
           )}
         </div>
 
-        <div className="flex w-full max-w-md items-center justify-center gap-2.5">
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#EFE3D0]">
-            <div
-              style={{ width: `${phase === 'playing' ? timeRatio * 100 : 100}%` }}
-              className={`h-full rounded-full transition-all duration-100 ${
-                timeRatio > 0.5 ? 'bg-[#22C55E]' : timeRatio > 0.25 ? 'bg-[#F59E0B]' : 'bg-[#EF4444]'
-              }`}
-            />
+        {isUnlimited ? (
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3.5 py-1 font-display text-xs font-extrabold text-[#0B7A69]">
+            <span>♾️ Không giới hạn thời gian</span>
           </div>
-          <span className="font-display text-sm font-extrabold text-[#2D2640] tabular-nums">
-            {timeLeft.toFixed(1)}s
-          </span>
-        </div>
+        ) : (
+          <div className="flex w-full max-w-md items-center justify-center gap-2.5">
+            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#EFE3D0]">
+              <div
+                style={{ width: `${phase === 'playing' ? timeRatio * 100 : 100}%` }}
+                className={`h-full rounded-full transition-all duration-100 ${
+                  timeRatio > 0.5 ? 'bg-[#22C55E]' : timeRatio > 0.25 ? 'bg-[#F59E0B]' : 'bg-[#EF4444]'
+                }`}
+              />
+            </div>
+            <span className="font-display text-sm font-extrabold text-[#2D2640] tabular-nums">
+              {timeLeft.toFixed(1)}s
+            </span>
+          </div>
+        )}
 
         <span className="font-body text-xs font-bold text-[#5C5470]">
           {statusNotice || (mascotMood === 'encourage' ? 'Thử lại nhé!' : actionHint)}
